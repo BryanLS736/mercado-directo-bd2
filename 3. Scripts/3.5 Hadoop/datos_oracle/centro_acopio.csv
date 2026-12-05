@@ -1,0 +1,14 @@
+centro_acopio_id,codigo_centro,nombre,direccion,distrito_id,capacidad_maxima_kg,estado_id
+1,CA-001,Centro de Acopio Comas,"Av. Los Álamos 688, Comas",7,50500.000,1
+2,CA-002,Centro de Acopio Surquillo,"Jr. Las Begonias 895, Surquillo",4,109000.000,1
+3,CA-003,Centro de Acopio Barranca,"Jr. Huallaga 3442, Barranca",9,47000.000,1
+4,CA-004,Centro de Acopio Arequipa,"Av. Industrial 2265, Arequipa",12,62500.000,1
+5,CA-005,Centro de Acopio Urubamba,"Av. Los Incas 3129, Urubamba",16,117000.000,1
+6,CA-006,Centro de Acopio Trujillo,"Av. Panamericana Sur 2182, Trujillo",19,44500.000,1
+7,CA-007,Centro de Acopio Huancayo,"Jr. Las Begonias 1954, Huancayo",23,54000.000,1
+8,CA-008,Centro de Acopio Piura,"Av. Pachacútec 2736, Piura",26,94000.000,1
+9,CA-009,Centro de Acopio Cajamarca,"Jr. Las Begonias 1380, Cajamarca",29,71000.000,1
+10,CA-010,Centro de Acopio Juliaca,"Av. Túpac Amaru 3138, Juliaca",34,73000.000,1
+11,CA-011,Centro de Acopio Ica,"Av. Túpac Amaru 939, Ica",35,61000.000,1
+12,CA-012,Centro de Acopio Chiclayo,"Av. Los Incas 580, Chiclayo",38,33500.000,1
+13,CA-013,Centro de Acopio Salaverry (cerrado),"Av. Grau 1180, Salaverry",22,25000.000,3

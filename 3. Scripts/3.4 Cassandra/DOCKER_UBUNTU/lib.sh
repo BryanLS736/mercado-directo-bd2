@@ -6,10 +6,18 @@ set -a; source .env; set +a
 
 # cql [-t] <args de cqlsh>: cqlsh autenticado como administrador dentro de cassandra-node1.
 # Usuario y contrasena viajan como variables de entorno del contenedor (no quedan en la linea de comandos del anfitrion).
+# cqlsh avisa "Using a password on the command line..." (es solo un aviso); aqui se oculta en la salida de error.
+AVISO='Warning: Using a password|Recommendation: use the credentials'
+sin_aviso() { grep -v -E "$AVISO" >&2 || true; }
 cql() {
   local tty="-T"; [ "$1" = "-t" ] && { tty=""; shift; }
-  docker compose exec $tty -e U="$CASSANDRA_ADMIN_USER" -e P="$CASSANDRA_ADMIN_PASSWORD" cassandra-node1 \
-    sh -c 'exec cqlsh -u "$U" -p "$P" "$@"' _ "$@"
+  if [ -z "$tty" ]; then   # interactivo: se deja tal cual
+    docker compose exec $tty -e U="$CASSANDRA_ADMIN_USER" -e P="$CASSANDRA_ADMIN_PASSWORD" cassandra-node1 \
+      sh -c 'exec cqlsh -u "$U" -p "$P" "$@"' _ "$@"
+  else
+    docker compose exec $tty -e U="$CASSANDRA_ADMIN_USER" -e P="$CASSANDRA_ADMIN_PASSWORD" cassandra-node1 \
+      sh -c 'exec cqlsh -u "$U" -p "$P" "$@"' _ "$@" 2> >(sin_aviso)
+  fi
 }
 
 # nodos_arriba: cuantos nodos aparecen como UN (Up/Normal) en nodetool status

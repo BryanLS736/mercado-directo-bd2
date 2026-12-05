@@ -1,0 +1,144 @@
+# Mercado Directo - Hadoop (HDFS + YARN) para el laboratorio Big Data
+# Por defecto levanta 4 contenedores (ligero, pensado para ~6 GB de RAM):
+#   namenode, datanode, resourcemanager, nodemanager
+# Con el perfil "completo" se agregan historyserver y portainer:
+#   ./01_levantar.sh --completo
+name: mercado_hadoop
+
+x-hadoop-env: &hadoop-env
+  # --- HDFS ---
+  "CORE-SITE.XML_fs.defaultFS": "hdfs://namenode:9000"
+  "HDFS-SITE.XML_dfs.namenode.rpc-address": "namenode:9000"
+  "HDFS-SITE.XML_dfs.namenode.name.dir": "file:///tmp/hadoop-root/dfs/name"
+  "HDFS-SITE.XML_dfs.datanode.data.dir": "file:///tmp/hadoop-root/dfs/data"
+  "HDFS-SITE.XML_dfs.replication": "1"
+  "HDFS-SITE.XML_dfs.webhdfs.enabled": "true"
+  "HDFS-SITE.XML_dfs.permissions.enabled": "false"
+  # --- YARN (recursos pequeños: un NodeManager de 2 GB y 2 vcores) ---
+  "YARN-SITE.XML_yarn.resourcemanager.hostname": "resourcemanager"
+  "YARN-SITE.XML_yarn.nodemanager.aux-services": "mapreduce_shuffle"
+  "YARN-SITE.XML_yarn.nodemanager.resource.memory-mb": "2048"
+  "YARN-SITE.XML_yarn.nodemanager.resource.cpu-vcores": "2"
+  "YARN-SITE.XML_yarn.scheduler.minimum-allocation-mb": "512"
+  "YARN-SITE.XML_yarn.scheduler.maximum-allocation-mb": "2048"
+  "YARN-SITE.XML_yarn.nodemanager.vmem-check-enabled": "false"
+  # Sin esto YARN marca el nodo como "no saludable" si el disco esta lleno al 90 % y no ejecuta nada:
+  "YARN-SITE.XML_yarn.nodemanager.disk-health-checker.max-disk-utilization-per-disk-percentage": "99"
+  "YARN-SITE.XML_yarn.nodemanager.disk-health-checker.min-free-space-per-disk-mb": "256"
+  # Para poder consultar "yarn logs -applicationId ..."
+  "YARN-SITE.XML_yarn.log-aggregation-enable": "true"
+  # --- MapReduce ---
+  "MAPRED-SITE.XML_mapreduce.framework.name": "yarn"
+  "MAPRED-SITE.XML_yarn.app.mapreduce.am.env": "HADOOP_MAPRED_HOME=/opt/hadoop"
+  "MAPRED-SITE.XML_mapreduce.map.env": "HADOOP_MAPRED_HOME=/opt/hadoop"
+  "MAPRED-SITE.XML_mapreduce.reduce.env": "HADOOP_MAPRED_HOME=/opt/hadoop"
+  "MAPRED-SITE.XML_yarn.app.mapreduce.am.resource.mb": "512"
+  "MAPRED-SITE.XML_yarn.app.mapreduce.am.command-opts": "-Xmx384m"
+  "MAPRED-SITE.XML_mapreduce.map.memory.mb": "512"
+  "MAPRED-SITE.XML_mapreduce.map.java.opts": "-Xmx384m"
+  "MAPRED-SITE.XML_mapreduce.reduce.memory.mb": "512"
+  "MAPRED-SITE.XML_mapreduce.reduce.java.opts": "-Xmx384m"
+  # El planificador solo deja usar el 10 % de la memoria para el "application master": con 2 GB
+  # no alcanza para uno de 512 MB y el trabajo se queda en ACCEPTED. Se sube al 80 %.
+  "CAPACITY-SCHEDULER.XML_yarn.scheduler.capacity.maximum-am-resource-percent": "0.8"
+  "CAPACITY-SCHEDULER.XML_yarn.scheduler.capacity.root.queues": "default"
+  "CAPACITY-SCHEDULER.XML_yarn.scheduler.capacity.root.default.capacity": "100"
+  "CAPACITY-SCHEDULER.XML_yarn.scheduler.capacity.root.default.maximum-capacity": "100"
+  "CAPACITY-SCHEDULER.XML_yarn.scheduler.capacity.root.default.user-limit-factor": "1"
+  "CAPACITY-SCHEDULER.XML_yarn.scheduler.capacity.root.default.state": "RUNNING"
+  "CAPACITY-SCHEDULER.XML_yarn.scheduler.capacity.root.default.acl_submit_applications": "*"
+  "CAPACITY-SCHEDULER.XML_yarn.scheduler.capacity.root.default.acl_administer_queue": "*"
+  "CAPACITY-SCHEDULER.XML_yarn.scheduler.capacity.resource-calculator": "org.apache.hadoop.yarn.util.resource.DefaultResourceCalculator"
+  # Memoria de cada demonio
+  HADOOP_HEAPSIZE_MAX: "512m"
+
+services:
+  namenode:
+    image: apache/hadoop:3.5.0
+    container_name: md_namenode
+    hostname: namenode
+    command: ["hdfs", "namenode"]
+    restart: unless-stopped
+    ports:
+      - "9870:9870"   # interfaz web de HDFS
+      - "9000:9000"   # RPC de HDFS
+    environment:
+      <<: *hadoop-env
+      ENSURE_NAMENODE_DIR: /tmp/hadoop-root/dfs/name
+    volumes:
+      - namenode_data:/tmp/hadoop-root/dfs/name
+    networks: [bigdata_net]
+
+  datanode:
+    image: apache/hadoop:3.5.0
+    container_name: md_datanode
+    hostname: datanode
+    command: ["hdfs", "datanode"]
+    restart: unless-stopped
+    depends_on: [namenode]
+    ports:
+      - "9864:9864"
+    environment: *hadoop-env
+    volumes:
+      - datanode_data:/tmp/hadoop-root/dfs/data
+    networks: [bigdata_net]
+
+  resourcemanager:
+    image: apache/hadoop:3.5.0
+    container_name: md_resourcemanager
+    hostname: resourcemanager
+    command: ["yarn", "resourcemanager"]
+    restart: unless-stopped
+    depends_on: [namenode, datanode]
+    ports:
+      - "8088:8088"   # interfaz web de YARN
+    environment: *hadoop-env
+    networks: [bigdata_net]
+
+  nodemanager:
+    image: apache/hadoop:3.5.0
+    container_name: md_nodemanager
+    hostname: nodemanager
+    command: ["yarn", "nodemanager"]
+    restart: unless-stopped
+    depends_on: [resourcemanager]
+    ports:
+      - "8042:8042"
+    environment: *hadoop-env
+    networks: [bigdata_net]
+
+  historyserver:
+    image: apache/hadoop:3.5.0
+    container_name: md_historyserver
+    hostname: historyserver
+    command: ["mapred", "historyserver"]
+    profiles: ["completo"]
+    restart: unless-stopped
+    depends_on: [namenode]
+    ports:
+      - "19888:19888"
+    environment: *hadoop-env
+    networks: [bigdata_net]
+
+  portainer:
+    image: portainer/portainer-ce:latest
+    container_name: md_portainer
+    profiles: ["completo"]
+    restart: unless-stopped
+    ports:
+      - "9002:9000"   # http  (el 9000 del anfitrion lo usa el NameNode)
+      - "9443:9443"   # https
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
+      - portainer_data:/data
+    networks: [bigdata_net]
+
+volumes:
+  namenode_data:
+  datanode_data:
+  portainer_data:
+
+networks:
+  bigdata_net:
+    external: true
+    name: mercado_bigdata_net

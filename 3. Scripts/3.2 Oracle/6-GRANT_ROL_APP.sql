@@ -3,9 +3,11 @@
    GRANTS DE APLICACION (rol_aplicacion / app_service)
    ============================================================
    Cuando ejecutar esto: DESPUES de correr, en este orden:
-     1) 01_configuracion_inicial.sql   (crea rol_aplicacion)
-     2) 02_tablas.sql                  (crea las tablas)
-     3) 04_funciones_procedimientos.sql (crea las funciones/SP)
+     1) 1-SCRIPT_CONFIGURACION_INICIAL.sql    (crea rol_aplicacion)
+     2) 2-SCRIPT_CREACION_TABLAS.sql          (crea las tablas)
+     3) 4-SCRIPT_FUNCIONES_PROCEDIMIENTOS.sql (crea las funciones/SP)
+     4) 8-SCRIPT_PREGUNTA_NEGOCIO.sql         (crea fn_volumen_por_centro
+                                               y sp_inventario_por_lote)
 
    Con que usuario conectarse: MD_OWNER.
    Los objetos (tablas, funciones, procedimientos) pertenecen a
@@ -20,11 +22,15 @@
        solo LEE estos valores, no los mantiene. Se otorga SELECT
        unicamente. Si en el futuro la app necesita un CRUD de
        administracion de catalogos, se amplia puntualmente.
-     - Tablas TRANSACCIONALES (centro_acopio, recepcion_acopio,
-       lote, movimiento_inventario, vehiculo, transportista,
-       ruta_reparto, ruta_pedido, entrega, pago): la app necesita
-       operar el dia a dia del negocio, se otorga CRUD completo
-       (SELECT, INSERT, UPDATE, DELETE).
+     - Tablas TRANSACCIONALES de operacion diaria (centro_acopio,
+       vehiculo, transportista, lote, recepcion_acopio, pago,
+       entrega): SELECT, INSERT y UPDATE. No se otorga DELETE: el
+       historial no se borra, los registros cambian de estado.
+     - Tablas con trazabilidad (movimiento_inventario, ruta_pedido,
+       ruta_reparto): solo SELECT. Se modifican unicamente a traves
+       de los procedimientos (sp_registrar_movimiento_inventario,
+       sp_asignar_pedido_a_ruta, sp_actualizar_estado_ruta), que
+       se ejecutan con los privilegios de MD_OWNER.
    ============================================================ */
 
 
@@ -62,8 +68,8 @@ GRANT SELECT ON MD_OWNER.ruta_reparto          TO rol_aplicacion;
    3. EXECUTE SOBRE FUNCIONES Y PROCEDIMIENTOS
    ============================================================
    Sin esto, app_service no puede invocar la logica de negocio
-   centralizada (sp_registrar_movimiento_inventario, etc.) aunque
-   ya tenga permisos CRUD sobre las tablas subyacentes.
+   centralizada (sp_registrar_movimiento_inventario, etc.), que es
+   la unica via de escritura sobre las tablas de solo lectura.
    ------------------------------------------------------------ */
 
 GRANT EXECUTE ON MD_OWNER.fn_stock_actual_lote             TO rol_aplicacion;
@@ -72,3 +78,5 @@ GRANT EXECUTE ON MD_OWNER.fn_capacidad_disponible_centro    TO rol_aplicacion;
 GRANT EXECUTE ON MD_OWNER.sp_asignar_pedido_a_ruta          TO rol_aplicacion;
 GRANT EXECUTE ON MD_OWNER.fn_monto_total_pagado_pedido      TO rol_aplicacion;
 GRANT EXECUTE ON MD_OWNER.sp_actualizar_estado_ruta         TO rol_aplicacion;
+GRANT EXECUTE ON MD_OWNER.fn_volumen_por_centro             TO rol_aplicacion;
+GRANT EXECUTE ON MD_OWNER.sp_inventario_por_lote            TO rol_aplicacion;

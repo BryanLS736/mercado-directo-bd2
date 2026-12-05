@@ -42,8 +42,7 @@ WITH
     CREATEDB
     CREATEROLE
     INHERIT
-    LOGIN
-    PASSWORD 'DbaP4ss!';
+    LOGIN;
 
 
 -- ------------------------------------------------------------
@@ -56,8 +55,7 @@ WITH
     NOCREATEDB
     NOCREATEROLE
     INHERIT
-    LOGIN
-    PASSWORD 'AppP4ss!';
+    LOGIN;
 
 
 -- ------------------------------------------------------------
@@ -86,7 +84,6 @@ WITH
 
 CREATE USER diego
 WITH
-    PASSWORD 'diEg0_P4ss!'
     IN ROLE dba_role;
 
 
@@ -99,22 +96,18 @@ WITH
 
 CREATE USER isabella
 WITH
-    PASSWORD 'Is4bella_P4ss!'
     IN ROLE dev_role;
 
 CREATE USER jheremy
 WITH
-    PASSWORD 'Jh3remy_P4ss!'
     IN ROLE dev_role;
 
 CREATE USER misael
 WITH
-    PASSWORD 'Mis4el_P4ss!'
     IN ROLE dev_role;
 
 CREATE USER bryan
 WITH
-    PASSWORD 'Bry4n_P4ss!'
     IN ROLE dev_role;
 
 
@@ -127,8 +120,25 @@ WITH
 
 CREATE USER app_service
 WITH
-    PASSWORD 'S3rv1c10!'
     IN ROLE app_role;
+
+
+-- ------------------------------------------------------------
+-- 2.4 Contraseñas
+-- ------------------------------------------------------------
+-- Las contraseñas NO se guardan en este script. Al ejecutarlo con
+-- psql, cada comando \password pide la contraseña por pantalla
+-- (no se muestra al escribirla).
+-- ------------------------------------------------------------
+
+\password dba_role
+\password app_role
+\password diego
+\password isabella
+\password jheremy
+\password misael
+\password bryan
+\password app_service
 
 
 -- ============================================================

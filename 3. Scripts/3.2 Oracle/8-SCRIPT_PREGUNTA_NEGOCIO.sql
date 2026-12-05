@@ -79,130 +79,74 @@ SELECT fn_volumen_por_centro(
 -- =========================================================
 -- PROCEDIMIENTO ALMACENADO (PREGUNTA DE NEGOCIO)
 -- Pregunta: ¿Cuál es el estado actual del inventario
--- por lote (cantidad inicial, salida y disponible)?
--- =========================================================
+-- por lote (cantidad inicial, entradas, salidas y disponible)?
+--
+-- Regla del catálogo TIPO_MOVIMIENTO (sigla TMV), columna VALOR:
+--   'E' = suma al lote (INGRESO POR RECEPCION, DEVOLUCION)
+--   'S' = resta al lote (SALIDA POR DESPACHO, MERMA)
+-- Es la misma regla que usa FN_STOCK_ACTUAL_LOTE (script 4).
+CREATE OR REPLACE PROCEDURE sp_inventario_por_lote
+IS
+BEGIN
+    DBMS_OUTPUT.PUT_LINE(
+        'ESTADO ACTUAL DEL INVENTARIO POR LOTE'
+    );
+    DBMS_OUTPUT.PUT_LINE(
+        '-------------------------------------------------------------'
+    );
+    DBMS_OUTPUT.PUT_LINE(
+        'LOTE | CENTRO | INICIAL | ENTRADAS | SALIDAS | ACTUAL'
+    );
 
-CREATE OR REPLACE PROCEDURE sp_inventario_por_lote 
-IS 
-BEGIN 
-    DBMS_OUTPUT.PUT_LINE( 
-        'ESTADO ACTUAL DEL INVENTARIO POR LOTE' 
-    ); 
-
-    DBMS_OUTPUT.PUT_LINE( 
-        '-------------------------------------------------------------' 
-    ); 
-
-
-    DBMS_OUTPUT.PUT_LINE( 
-        'LOTE | CENTRO | INICIAL | ENTRADAS | SALIDAS | AJUSTES | ACTUAL' 
-    ); 
-
-    FOR v_inv IN ( 
-        SELECT 
-            l.codigo_lote, 
-            ca.nombre AS centro, 
-
-
-            l.cantidad_inicial_kg AS inicial, 
-            -- Cantidad de entradas 
-            NVL(SUM( 
-                CASE 
-                    WHEN UPPER(cd.valor) = 'ENT' 
-                    THEN mi.cantidad_kg 
-                    ELSE 0 
-                END 
-            ), 0) AS entradas, 
-
-
-            -- Cantidad de salidas 
-            NVL(SUM( 
-                CASE 
-                    WHEN UPPER(cd.valor) = 'SAL' 
-                    THEN mi.cantidad_kg 
-                    ELSE 0 
-                END 
-
-            ), 0) AS salidas, 
-  
-            -- Ajustes positivos 
-
-            NVL(SUM( 
-                CASE 
-                    WHEN UPPER(cd.valor) = 'AJU_POS' 
-                    THEN mi.cantidad_kg 
-                    ELSE 0 
-                END 
-
-            ), 0) AS ajuste_positivo, 
-  
-            -- Ajustes negativos 
-            NVL(SUM( 
-                CASE 
-                    WHEN UPPER(cd.valor) = 'AJU_NEG' 
-                    THEN mi.cantidad_kg 
-                    ELSE 0 
-                END 
-            ), 0) AS ajuste_negativo, 
-
-            -- Inventario disponible 
-            ROUND( 
-                l.cantidad_inicial_kg 
-                + NVL(SUM( 
-                    CASE 
-                        WHEN UPPER(cd.valor) = 'ENT' 
-                        THEN mi.cantidad_kg 
-
-                        WHEN UPPER(cd.valor) = 'SAL' 
-                        THEN -mi.cantidad_kg 
-
-                        WHEN UPPER(cd.valor) = 'AJU_POS' 
-                        THEN mi.cantidad_kg 
-
-
-                        WHEN UPPER(cd.valor) = 'AJU_NEG' 
-                        THEN -mi.cantidad_kg 
-                        ELSE 0 
-                    END 
-                ), 0), 
-                2 
-            ) AS actual 
-        FROM lote l 
-
-        INNER JOIN recepcion_acopio ra 
-            ON l.recepcion_id = ra.recepcion_id 
-        INNER JOIN centro_acopio ca 
-            ON ra.centro_acopio_id = ca.centro_acopio_id 
-        LEFT JOIN movimiento_inventario mi 
-            ON l.lote_id = mi.lote_id 
-        LEFT JOIN cat_detalle cd 
-            ON mi.tipo_movimiento_id = cd.id 
-           AND cd.id_mae = 4 
-        GROUP BY 
-            l.lote_id, 
-            l.codigo_lote, 
-            ca.nombre, 
-            l.cantidad_inicial_kg 
-        ORDER BY ca.nombre, l.codigo_lote 
-    ) 
-    LOOP 
-        DBMS_OUTPUT.PUT_LINE( 
-            v_inv.codigo_lote || ' | ' || 
-
-            v_inv.centro || ' | ' || 
-
-            v_inv.inicial || ' kg | ' || 
-
-            v_inv.entradas || ' kg | ' || 
-
-            v_inv.salidas || ' kg | ' || 
-
-            (v_inv.ajuste_positivo - v_inv.ajuste_negativo) || 
-
-            ' kg | ' || 
-            v_inv.actual || ' kg' 
-        ); 
-    END LOOP; 
+    FOR v_inv IN (
+        SELECT
+            l.codigo_lote,
+            ca.nombre AS centro,
+            l.cantidad_inicial_kg AS inicial,
+            NVL(SUM(CASE WHEN cd.valor = 'E' THEN mi.cantidad_kg ELSE 0 END), 0) AS entradas,
+            NVL(SUM(CASE WHEN cd.valor = 'S' THEN mi.cantidad_kg ELSE 0 END), 0) AS salidas,
+            ROUND(
+                l.cantidad_inicial_kg
+                + NVL(SUM(
+                    CASE cd.valor
+                        WHEN 'E' THEN  mi.cantidad_kg
+                        WHEN 'S' THEN -mi.cantidad_kg
+                        ELSE 0
+                    END
+                ), 0),
+                2
+            ) AS actual
+        FROM lote l
+        INNER JOIN recepcion_acopio ra
+            ON l.recepcion_id = ra.recepcion_id
+        INNER JOIN centro_acopio ca
+            ON ra.centro_acopio_id = ca.centro_acopio_id
+        LEFT JOIN movimiento_inventario mi
+            ON l.lote_id = mi.lote_id
+        LEFT JOIN (
+            SELECT d.id, d.valor
+              FROM cat_detalle d
+              JOIN cat_maestro m ON m.id_mae = d.id_mae
+             WHERE m.sigla_tabla = 'TMV'
+        ) cd
+            ON mi.tipo_movimiento_id = cd.id
+        GROUP BY
+            l.lote_id,
+            l.codigo_lote,
+            ca.nombre,
+            l.cantidad_inicial_kg
+        ORDER BY ca.nombre, l.codigo_lote
+    )
+    LOOP
+        DBMS_OUTPUT.PUT_LINE(
+            v_inv.codigo_lote || ' | ' ||
+            v_inv.centro || ' | ' ||
+            v_inv.inicial || ' kg | ' ||
+            v_inv.entradas || ' kg | ' ||
+            v_inv.salidas || ' kg | ' ||
+            v_inv.actual || ' kg'
+        );
+    END LOOP;
 END sp_inventario_por_lote; 
 / 
 

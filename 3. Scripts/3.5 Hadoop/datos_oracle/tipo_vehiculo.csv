@@ -1,0 +1,7 @@
+tipo_vehiculo_id,nombre,descripcion,requiere_refrigeracion
+1,MOTOCARGUERO,Motocarguero para reparto urbano de corta distancia,N
+2,CAMIONETA PICK-UP,Camioneta pick-up de carga ligera,N
+3,FURGONETA,Furgoneta cerrada para pedidos pequeños y medianos,N
+4,FURGONETA REFRIGERADA,Furgoneta con cámara de frío para productos perecibles,S
+5,CAMION LIVIANO,Camión de carga liviana hasta 2.5 toneladas,N
+6,CAMION REFRIGERADO,Camión con cámara de frío para rutas largas o cargas grandes,S

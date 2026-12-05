@@ -1,0 +1,43 @@
+# Mercado Directo - PostgreSQL (esquema "mercado") para el laboratorio Big Data
+# La primera vez ejecuta, en orden, los scripts de /docker-entrypoint-initdb.d:
+#   01_tablas.sql   -> esquema y 14 tablas (generado desde 3.1 Postgresql/3_CREACION_TABLAS_INDICES.sql)
+#   02_datos.sql    -> los datos reales: 3.1 Postgresql/4_INSERCIONES_TOTALES.sql (sin copiarlo)
+#   03_indices.sql  -> indices
+# Las credenciales vienen del archivo .env (lo genera 00_preparar.sh).
+name: mercado_postgres
+
+services:
+  postgres:
+    image: postgres:18-alpine
+    container_name: md_postgres
+    hostname: postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${PG_USER}
+      POSTGRES_PASSWORD: ${PG_PASSWORD}
+      POSTGRES_DB: mercado_directo
+    volumes:
+      - pg_data:/var/lib/postgresql
+      - ./init/01_tablas.sql:/docker-entrypoint-initdb.d/01_tablas.sql:ro
+      - "../../3.1 Postgresql/4_INSERCIONES_TOTALES.sql:/docker-entrypoint-initdb.d/02_datos.sql:ro"
+      - ./init/03_indices.sql:/docker-entrypoint-initdb.d/03_indices.sql:ro
+    healthcheck:
+      # Solo esta "healthy" cuando la carga termino: existen los 15 indices idx_* (se crean al final).
+      # (pg_isready no sirve: responde durante la carga inicial.)
+      test:
+        - CMD-SHELL
+        - |
+          [ "$$(psql -U $$POSTGRES_USER -d mercado_directo -tAc "SELECT count(*) FROM pg_indexes WHERE schemaname='mercado' AND indexname LIKE 'idx%'" 2>/dev/null)" = 15 ]
+      interval: 10s
+      timeout: 10s
+      retries: 60
+      start_period: 30s
+    networks: [bigdata_net]
+
+volumes:
+  pg_data:
+
+networks:
+  bigdata_net:
+    external: true
+    name: mercado_bigdata_net

@@ -10,7 +10,7 @@ TAG="$1"
 
 echo "1) Creando el keyspace $KR con la misma estructura ..."
 cql -e "DROP KEYSPACE IF EXISTS $KR;"
-sed "s/$KS/$KR/g" "respaldos/$TAG/schema.cql" | docker compose exec -T -e U="$CASSANDRA_ADMIN_USER" -e P="$CASSANDRA_ADMIN_PASSWORD" cassandra-node1 sh -c 'cqlsh -u "$U" -p "$P"'
+sed "s/$KS/$KR/g" "respaldos/$TAG/schema.cql" | docker compose exec -T -e U="$CASSANDRA_ADMIN_USER" -e P="$CASSANDRA_ADMIN_PASSWORD" cassandra-node1 sh -c 'cqlsh -u "$U" -p "$P"' 2> >(sin_aviso)
 
 echo "2) Cargando los archivos del respaldo con sstableloader ..."
 docker compose exec -T -e TAG="$TAG" -e KR="$KR" -e U="$CASSANDRA_ADMIN_USER" -e P="$CASSANDRA_ADMIN_PASSWORD" cassandra-node1 sh -c '

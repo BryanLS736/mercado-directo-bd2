@@ -161,8 +161,10 @@ GRANT CREATE SESSION TO rol_aplicacion;
 --     crear índices explícitos e implícitos de PK/UNIQUE).
 -- ------------------------------------------------------------
 
+-- La contraseña se pide por pantalla (no queda escrita en el script).
+ACCEPT pwd_owner CHAR PROMPT 'Contraseña para MD_OWNER: ' HIDE
 CREATE USER MD_OWNER
-IDENTIFIED BY "MdOwnerP4ss!"
+IDENTIFIED BY "&pwd_owner"
 DEFAULT TABLESPACE TS_MD_DATOS
 TEMPORARY TABLESPACE TEMP
 QUOTA 1G ON TS_MD_DATOS;
@@ -185,8 +187,10 @@ GRANT rol_esquema TO MD_OWNER;
 -- proyecto; esas siguen viviendo en MD_OWNER.
 -- ------------------------------------------------------------
 
+-- La contraseña se pide por pantalla (no queda escrita en el script).
+ACCEPT pwd_bryan CHAR PROMPT 'Contraseña para bryan: ' HIDE
 CREATE USER bryan
-IDENTIFIED BY "Bryan_P4ss!"
+IDENTIFIED BY "&pwd_bryan"
 DEFAULT TABLESPACE TS_MD_DATOS
 TEMPORARY TABLESPACE TEMP
 QUOTA 500M ON TS_MD_DATOS;
@@ -207,12 +211,16 @@ GRANT rol_dba TO bryan;
 -- modifica datos en las tablas de MD_OWNER.
 -- ------------------------------------------------------------
 
+-- La contraseña se pide por pantalla (no queda escrita en el script).
+ACCEPT pwd_app CHAR PROMPT 'Contraseña para app_service: ' HIDE
 CREATE USER app_service
-IDENTIFIED BY "S3rv1c10!"
+IDENTIFIED BY "&pwd_app"
 DEFAULT TABLESPACE TS_MD_DATOS
 TEMPORARY TABLESPACE TEMP;
 
 GRANT rol_aplicacion TO app_service;
+
+UNDEFINE pwd_owner pwd_bryan pwd_app
 
 
 -- ============================================================

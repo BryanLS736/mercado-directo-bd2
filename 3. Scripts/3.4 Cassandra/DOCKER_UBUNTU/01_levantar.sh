@@ -26,7 +26,7 @@ else
   until docker compose exec -T cassandra-node1 cqlsh -u cassandra -p cassandra -e "SELECT now() FROM system.local" >/dev/null 2>&1; do echo -n "."; sleep 5; done; echo " listo"
   echo "Creando al administrador ${CASSANDRA_ADMIN_USER} (SUPERUSER) ..."
   docker compose exec -T -e U="$CASSANDRA_ADMIN_USER" -e P="$CASSANDRA_ADMIN_PASSWORD" cassandra-node1 sh -c \
-    'cqlsh -u cassandra -p cassandra -e "CREATE ROLE $U WITH PASSWORD = '"'"'$P'"'"' AND SUPERUSER = true AND LOGIN = true;"'
+    'cqlsh -u cassandra -p cassandra -e "CREATE ROLE $U WITH PASSWORD = '"'"'$P'"'"' AND SUPERUSER = true AND LOGIN = true;"' 2> >(sin_aviso)
   echo "Deshabilitando el usuario inicial cassandra ..."
   cql -e "ALTER ROLE cassandra WITH SUPERUSER = false AND LOGIN = false;"
 fi

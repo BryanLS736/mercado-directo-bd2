@@ -1,0 +1,41 @@
+distrito_id,provincia_id,nombre
+1,1,Lima
+2,1,San Isidro
+3,1,Miraflores
+4,1,Surquillo
+5,1,La Molina
+6,1,San Borja
+7,1,Comas
+8,1,Puente Piedra
+9,2,Barranca
+10,2,Supe
+11,32,Chancay
+12,5,Arequipa
+13,5,Yanahuara
+14,5,Paucarpata
+15,5,Sachaca
+16,9,Urubamba
+17,9,Ollantaytambo
+18,9,Machu Picchu
+19,11,Trujillo
+20,11,Víctor Larco
+21,11,El Porvenir
+22,11,Salaverry
+23,14,Huancayo
+24,14,El Tambo
+25,14,Chilca
+26,17,Piura
+27,17,Castilla
+28,17,Veintiséis de Octubre
+29,20,Cajamarca
+30,20,Asunción
+31,20,Magdalena
+32,23,Puno
+33,23,Acora
+34,23,Juliaca
+35,26,Ica
+36,28,Chincha Alta
+37,27,Nazca
+38,29,Chiclayo
+39,30,Lambayeque
+40,29,Monsefú

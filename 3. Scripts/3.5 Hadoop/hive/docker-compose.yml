@@ -1,0 +1,21 @@
+# Mercado Directo - Hive (OPCIONAL, extension del Paso "Hive"): HiveServer2 con metastore embebido.
+# Se levanta con:  ./01_levantar.sh --hive
+name: mercado_hive
+
+services:
+  hive:
+    image: apache/hive:4.0.0
+    container_name: md_hive
+    hostname: hive
+    restart: unless-stopped
+    environment:
+      SERVICE_NAME: hiveserver2
+    ports:
+      - "10000:10000"   # JDBC / beeline
+      - "10002:10002"   # interfaz web
+    networks: [bigdata_net]
+
+networks:
+  bigdata_net:
+    external: true
+    name: mercado_bigdata_net

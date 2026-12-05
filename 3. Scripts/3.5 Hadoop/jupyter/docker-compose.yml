@@ -1,0 +1,29 @@
+# Mercado Directo - JupyterLab con PySpark (Spark local[2] dentro del contenedor).
+# La imagen jupyter/pyspark-notebook de Docker Hub esta congelada (Spark 3.5, Scala 2.12),
+# que es justo lo que necesita el conector de MongoDB 10.7.0 (_2.12). No usar la de quay.io (Spark 4).
+# El token y la contraseña de PostgreSQL vienen del archivo .env (lo genera 00_preparar.sh).
+name: mercado_jupyter
+
+services:
+  jupyter:
+    image: jupyter/pyspark-notebook:latest
+    container_name: md_jupyter
+    hostname: jupyter
+    restart: unless-stopped
+    ports:
+      - "8888:8888"
+    environment:
+      JUPYTER_ENABLE_LAB: "yes"
+      JUPYTER_TOKEN: ${JUPYTER_TOKEN}
+      PG_USER: ${PG_USER}
+      PG_PASSWORD: ${PG_PASSWORD}
+      HDFS_URI: hdfs://namenode:9000
+    volumes:
+      - ./notebooks:/home/jovyan/work
+      - ./jars:/home/jovyan/jars
+    networks: [bigdata_net]
+
+networks:
+  bigdata_net:
+    external: true
+    name: mercado_bigdata_net

@@ -1,0 +1,30 @@
+# Mercado Directo - MongoDB (una sola instancia, sin replica set) para el laboratorio Big Data.
+# No publica puertos: solo es accesible desde la red Docker (Spark la lee como mongodb://mongo:27017).
+# Los scripts (.js) y datos (.jsonl) se leen de la carpeta 3.3 MongoDB del proyecto, sin copiarlos.
+name: mercado_mongo_bigdata
+
+services:
+  mongo:
+    image: mongo:7.0
+    container_name: md_mongo
+    hostname: mongo
+    restart: unless-stopped
+    command: ["mongod", "--bind_ip_all", "--wiredTigerCacheSizeGB", "0.25"]
+    volumes:
+      - mongo_data:/data/db
+      - "../../3.3 MongoDB:/proyecto:ro"
+    healthcheck:
+      test: ["CMD-SHELL", "mongosh --quiet --eval 'db.runCommand({ping:1}).ok' | grep -q 1"]
+      interval: 10s
+      timeout: 10s
+      retries: 30
+      start_period: 15s
+    networks: [bigdata_net]
+
+volumes:
+  mongo_data:
+
+networks:
+  bigdata_net:
+    external: true
+    name: mercado_bigdata_net

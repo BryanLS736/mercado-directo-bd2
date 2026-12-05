@@ -7,7 +7,7 @@
 source "$(dirname "$0")/lib.sh"
 KS=mercado_cassandra
 T="DEMO_REPLICA_$(date +%H%M%S)"
-n() { docker compose exec -T -e U="$CASSANDRA_ADMIN_USER" -e P="$CASSANDRA_ADMIN_PASSWORD" "cassandra-node$1" sh -c 'exec cqlsh -u "$U" -p "$P" "$@"' _ "${@:2}"; }
+n() { docker compose exec -T -e U="$CASSANDRA_ADMIN_USER" -e P="$CASSANDRA_ADMIN_PASSWORD" "cassandra-node$1" sh -c 'exec cqlsh -u "$U" -p "$P" "$@"' _ "${@:2}" 2> >(sin_aviso); }
 
 echo "=== 1) Nodos del cluster (UN = Up/Normal) ==="
 docker compose exec -T cassandra-node1 nodetool status

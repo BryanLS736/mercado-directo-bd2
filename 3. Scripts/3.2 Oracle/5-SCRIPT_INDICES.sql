@@ -34,8 +34,10 @@ CREATE INDEX idx_cat_detalle_mae
    ------------------------------------------------------------ */
 CREATE INDEX idx_movimiento_lote_fecha
     ON movimiento_inventario (lote_id, fecha_movimiento)
-    LOCAL
     TABLESPACE TS_MD_INDICES;
+-- Nota: aqui la tabla aun no esta particionada, por eso el indice es
+-- normal. Al fragmentar (SCRIPT_FRAGMENTACION_ORACLE.sql, que se corre
+-- DESPUES de este script) se elimina y se recrea como indice LOCAL.
 
 
 /* ------------------------------------------------------------
@@ -69,7 +71,7 @@ CREATE INDEX idx_lote_estado
    5. IDX_PAGO_ESTADO
    Por que: la conciliacion de pagos busca puntualmente los que
    quedaron PENDIENTE o RECHAZADO, que son minoria frente al
-   historico acumulado de pagos APROBADO.
+   historico acumulado de pagos en estado PAGADO.
    ------------------------------------------------------------ */
 CREATE INDEX idx_pago_estado
     ON pago (estado_id)

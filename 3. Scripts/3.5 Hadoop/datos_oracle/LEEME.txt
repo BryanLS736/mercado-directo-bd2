@@ -1,0 +1,6 @@
+CSV extraidos de ../3.2 Oracle/3-SCRIPT_INSERCION_DATOS.sql (una tabla por archivo, con encabezado).
+En el laboratorio Big Data no se levanta un servidor Oracle (consume demasiada memoria): estos CSV
+son los mismos datos que se insertan en Oracle y se suben a HDFS (/mercado/oracle) con ./02_cargar_datos.sh.
+
+Si cambia el script de datos de Oracle, regenerar con:
+  python3 herramientas/extraer_oracle_csv.py "../3.2 Oracle/3-SCRIPT_INSERCION_DATOS.sql" datos_oracle
